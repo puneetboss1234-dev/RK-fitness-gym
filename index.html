@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
-  <!-- Firebase Compat SDKs for Single-File HTML -->
+  <!-- Firebase Compat SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
@@ -21,14 +21,14 @@
       min-height: 100vh;
     }
     .glass {
-      background: rgba(255, 255, 255, 0.78);
+      background: rgba(255, 255, 255, 0.82);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.92);
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
     }
     .glass-dock {
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
       border-top: 1px solid rgba(203, 213, 225, 0.7);
@@ -168,7 +168,7 @@
     <div id="fullReminderList" class="space-y-3"></div>
   </main>
 
-  <!-- ==================== TAB 4: SETTINGS & CLOUD BACKUP ==================== -->
+  <!-- ==================== TAB 4: SETTINGS, CSV & JPG EXPORT ==================== -->
   <main id="tabSettings" class="hidden max-w-md mx-auto p-4 space-y-4">
     <section class="glass rounded-2xl p-4 space-y-3">
       <h3 class="text-sm font-bold text-slate-800">⚙️ Gym Profile & Payment Settings</h3>
@@ -189,27 +189,52 @@
       </button>
     </section>
 
+    <!-- Export Reports (CSV & JPG) -->
     <section class="glass rounded-2xl p-4 space-y-3">
       <div class="flex justify-between items-center">
-        <h3 class="text-sm font-bold text-slate-800">☁️ Cloud Sync & Data Backup</h3>
-        <span id="cloudStatusDetail" class="text-[11px] font-bold text-emerald-600">Connected (Firebase Live)</span>
+        <h3 class="text-sm font-bold text-slate-800">📊 Export Reports (Excel CSV & JPG)</h3>
+        <span id="cloudStatusDetail" class="text-[11px] font-bold text-emerald-600">☁️ Cloud Live</span>
       </div>
       <p class="text-[11px] text-slate-500 leading-relaxed">
-        All member records and renewals sync automatically in real time with Firebase Firestore across all devices.
+        Download a formatted Excel CSV sheet with Bio No, Name, Phone & Dates, or export a ready-to-share JPG Summary Image.
       </p>
       <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="exportCSV()" class="py-2.5 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-          📥 Export Excel (CSV)
+        <button type="button" onclick="exportCSV()" class="py-2.5 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition">
+          📥 Export CSV (Excel)
         </button>
-        <button type="button" onclick="exportJSON()" class="py-2.5 px-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold">
-          📦 Backup (JSON)
+        <button type="button" onclick="exportSummaryJPG()" class="py-2.5 px-3 rounded-xl bg-purple-50 border border-purple-200 text-purple-700 text-xs font-bold hover:bg-purple-100 transition">
+          🖼️ Export JPG Report
         </button>
       </div>
-      <label class="block w-full py-2.5 px-3 rounded-xl bg-white text-center text-xs font-semibold text-slate-600 cursor-pointer border border-dashed border-slate-300 hover:border-blue-400">
-        📤 Restore JSON Backup (Syncs to Cloud)
-        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
-      </label>
-      <button type="button" onclick="lockApp()" class="w-full py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold">
+    </section>
+
+    <!-- Import CSV & Backup -->
+    <section class="glass rounded-2xl p-4 space-y-3">
+      <h3 class="text-sm font-bold text-slate-800">📤 Bulk Import CSV & JSON Backup</h3>
+      <p class="text-[11px] text-slate-500 leading-relaxed">
+        Upload an Excel CSV file to bulk-import members directly to Firebase Cloud. Download the sample CSV to see exact columns.
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <label class="py-2.5 px-3 rounded-xl bg-blue-600 text-white text-center text-xs font-bold cursor-pointer shadow-md shadow-blue-600/20 hover:bg-blue-700 transition">
+          ⬆️ Import CSV File
+          <input type="file" accept=".csv,text/csv" onchange="importCSV(event)" class="hidden" />
+        </label>
+        <button type="button" onclick="downloadSampleCSV()" class="py-2.5 px-3 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-200 transition">
+          📄 Sample CSV
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" onclick="exportJSON()" class="py-2.5 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold">
+          📦 Backup JSON
+        </button>
+        <label class="py-2.5 px-3 rounded-xl bg-white border border-dashed border-slate-300 text-center text-xs font-bold text-slate-600 cursor-pointer">
+          🔄 Restore JSON
+          <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+        </label>
+      </div>
+
+      <button type="button" onclick="lockApp()" class="w-full py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold mt-1">
         🔒 Lock App Now
       </button>
     </section>
@@ -408,7 +433,7 @@
         badge.innerText = '☁️ Cloud Live';
         badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200';
         if (detail) {
-          detail.innerText = 'Connected (Firebase Live)';
+          detail.innerText = '☁️ Cloud Live';
           detail.className = 'text-[11px] font-bold text-emerald-600';
         }
       } else {
@@ -472,6 +497,7 @@
 
     // ==================== DATE & STATUS HELPERS ====================
     function getDaysLeft(expiryStr) {
+      if (!expiryStr || !expiryStr.includes('-')) return 0;
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const [y, m, d] = expiryStr.split('-').map(Number);
@@ -487,7 +513,7 @@
     }
 
     function formatDate(dateStr) {
-      if (!dateStr) return '';
+      if (!dateStr || !dateStr.includes('-')) return '';
       const [y, m, d] = dateStr.split('-');
       return `${d}/${m}/${y}`;
     }
@@ -498,6 +524,33 @@
       const m = String(now.getMonth() + 1).padStart(2, '0');
       const d = String(now.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
+    }
+
+    // Normalize various date formats from CSV (DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD) -> YYYY-MM-DD
+    function normalizeDateInput(raw) {
+      if (!raw) return getTodayISO();
+      const clean = raw.replace(/['"]/g, '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+      const parts = clean.split(/[\/\-\.]/);
+      if (parts.length === 3) {
+        if (parts[0].length === 4) {
+          return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+        } else {
+          const year = parts[2].length === 2 ? '20' + parts[2] : parts[2];
+          return `${year}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+        }
+      }
+      return getTodayISO();
+    }
+
+    function addMonthsToISO(startISO, months) {
+      const [y, m, d] = startISO.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + months * 30);
+      const ey = dt.getFullYear();
+      const em = String(dt.getMonth() + 1).padStart(2, '0');
+      const ed = String(dt.getDate()).padStart(2, '0');
+      return `${ey}-${em}-${ed}`;
     }
 
     // ==================== NAVIGATION ====================
@@ -528,16 +581,10 @@
       const start = document.getElementById('mStartDate').value;
       const months = parseInt(document.getElementById('mPlan').value, 10) || 1;
       if (!start) return;
-      const [y, m, d] = start.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      dt.setDate(dt.getDate() + months * 30);
-      const ey = dt.getFullYear();
-      const em = String(dt.getMonth() + 1).padStart(2, '0');
-      const ed = String(dt.getDate()).padStart(2, '0');
-      document.getElementById('mExpiryDate').value = `${ey}-${em}-${ed}`;
+      document.getElementById('mExpiryDate').value = addMonthsToISO(start, months);
     }
 
-    // ==================== ADD / EDIT MEMBER (CLOUD + LOCAL) ====================
+    // ==================== ADD / EDIT MEMBER ====================
     function openAddModal() {
       document.getElementById('modalTitle').innerText = '➕ Add New Member';
       document.getElementById('editMemberId').value = '';
@@ -577,7 +624,7 @@
       const editId = document.getElementById('editMemberId').value;
       const bioId = document.getElementById('mBioId').value.trim();
       const name = document.getElementById('mName').value.trim();
-      const phone = document.getElementById('mPhone').value.replace(/\D/g, '');
+      const phone = document.getElementById('mPhone').value.replace(/\D/g, '').slice(-10);
       const fee = parseFloat(document.getElementById('mFee').value) || 0;
       const planMonths = parseInt(document.getElementById('mPlan').value, 10) || 1;
       const startDate = document.getElementById('mStartDate').value;
@@ -699,7 +746,7 @@
         statusLine = `Your gym membership will expire in *${daysLeft} day(s) (${formatDate(m.expiryDate)})*.`;
       }
 
-      const text = `Hello *${m.name}* (ID: #${m.bioId})! 💪%0A%0AReminder from *${settings.gymName}*: ${statusLine}%0A%0A📋 *Renewal Plans:*%0A• 1 Month: ₹700%0A• 2 Months: ₹1,200%0A• 3 Months: ₹1,800${upiLine}%0A%0APlease renew your membership to continue your workouts without interruption. Thank you! 🔥`;
+      const text = `Hello *${m.name}* (Bio ID: #${m.bioId})! 💪%0A%0AReminder from *${settings.gymName}*: ${statusLine}%0A%0A📋 *Renewal Plans:*%0A• 1 Month: ₹700%0A• 2 Months: ₹1,200%0A• 3 Months: ₹1,800${upiLine}%0A%0APlease renew your membership to continue your workouts without interruption. Thank you! 🔥`;
       return `https://wa.me/91${m.phone}?text=${text}`;
     }
 
@@ -755,10 +802,10 @@
             <div class="flex justify-between items-start">
               <div>
                 <div class="flex items-center gap-2">
-                  <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-200">ID #${m.bioId}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-200">Bio #${m.bioId}</span>
                   <h4 class="text-sm font-bold text-slate-900">${m.name}</h4>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-1">📞 ${m.phone} • Expiry: ${formatDate(m.expiryDate)} • Last: ₹${m.fee}</p>
+                <p class="text-[11px] text-slate-500 mt-1">📞 ${m.phone} • Expiry: ${formatDate(m.expiryDate)} • Fee: ₹${m.fee}</p>
               </div>
               <span class="px-2 py-1 rounded-lg border text-[10px] font-bold ${badgeCls}">${badgeText}</span>
             </div>
@@ -794,7 +841,7 @@
         const days = getDaysLeft(m.expiryDate);
         const st = getMemberStatus(days);
         const matchesFilter = currentFilter === 'all' || st === currentFilter;
-        const matchesQuery = m.name.toLowerCase().includes(q) || m.phone.includes(q) || m.bioId.toLowerCase().includes(q);
+        const matchesQuery = m.name.toLowerCase().includes(q) || m.phone.includes(q) || String(m.bioId).toLowerCase().includes(q);
         return matchesFilter && matchesQuery;
       });
 
@@ -828,22 +875,371 @@
               <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${stColors[st]}">${stLabel}</span>
             </div>
 
-            <div class="flex items-center gap-2 pt-2 border-t border-slate-200/70">
+            <div class="flex items-center gap-1.5 pt-2 border-t border-slate-200/70">
               <a href="${getWhatsAppLink(m, days)}" target="_blank" class="flex-1 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold text-center">
                 WhatsApp
               </a>
               <button type="button" onclick="openRenewModal('${m.id}')" class="flex-1 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-bold">
                 Renew
               </button>
-              <button type="button" onclick="openEditModal('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-[11px] text-slate-700">✏️</button>
-              <button type="button" onclick="deleteMember('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-[11px] text-rose-600">🗑️</button>
+              <button type="button" onclick="downloadMemberJPG('${m.id}')" title="Download JPG Pass" class="px-2.5 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-[11px] font-bold text-purple-700">
+                🖼️ JPG
+              </button>
+              <button type="button" onclick="openEditModal('${m.id}')" title="Edit" class="px-2 py-1.5 rounded-lg bg-slate-100 text-[11px] text-slate-700">✏️</button>
+              <button type="button" onclick="deleteMember('${m.id}')" title="Delete" class="px-2 py-1.5 rounded-lg bg-rose-50 text-[11px] text-rose-600">🗑️</button>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    // ==================== SETTINGS & BACKUP ====================
+    // ==================== PROPER CSV EXPORT & BULK IMPORT ====================
+    function exportCSV() {
+      if (!members.length) return alert('No member data available to export.');
+      // Clean Excel-friendly headers
+      const headers = [
+        'Bio No',
+        'Member Name',
+        'Phone Number',
+        'Plan (Months)',
+        'Fee (INR)',
+        'Joining Date',
+        'Expiry Date',
+        'Payment Mode',
+        'Status'
+      ];
+
+      const rows = members.map(m => {
+        const days = getDaysLeft(m.expiryDate);
+        const statusText = days < 0 ? 'Expired' : (days <= 3 ? `Expiring (${days}d)` : 'Active');
+        // Prefix phone with tab or keep clean string so Excel doesn't turn into scientific notation
+        const cleanBio = `"${String(m.bioId).replace(/"/g, '""')}"`;
+        const cleanName = `"${String(m.name).replace(/"/g, '""')}"`;
+        const cleanPhone = `"${String(m.phone)}"`;
+        return [
+          cleanBio,
+          cleanName,
+          cleanPhone,
+          m.planMonths,
+          m.fee,
+          formatDate(m.startDate),
+          formatDate(m.expiryDate),
+          m.payMode || 'UPI',
+          statusText
+        ];
+      });
+
+      // \uFEFF UTF-8 BOM ensures Excel opens columns and symbols properly
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\r\n');
+      downloadFile(csvContent, `RK_Fitness_Gym_Members_${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+    }
+
+    function downloadSampleCSV() {
+      const sample = [
+        'Bio No,Member Name,Phone Number,Plan (Months),Fee (INR),Joining Date,Expiry Date,Payment Mode',
+        '101,Rahul Sharma,9876543210,1,700,10/12/2026,09/01/2027,UPI',
+        '102,Amit Verma,9123456789,2,1200,01/12/2026,30/01/2027,Cash',
+        '103,Priya Singh,9988776655,3,1800,15/11/2026,13/02/2027,UPI'
+      ].join('\r\n');
+      downloadFile('\uFEFF' + sample, 'RK_Fitness_Sample_Import.csv', 'text/csv;charset=utf-8;');
+    }
+
+    function parseCSVLine(line) {
+      const result = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+
+    function importCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async e => {
+        try {
+          const text = e.target.result.replace(/^\uFEFF/, '');
+          const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+          if (lines.length < 2) {
+            alert('CSV file is empty or missing data rows.');
+            return;
+          }
+
+          const rawHeaders = parseCSVLine(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+          
+          // Smart column index detection
+          const idxBio = rawHeaders.findIndex(h => h.includes('bio') || h.includes('id') || h.includes('no'));
+          const idxName = rawHeaders.findIndex(h => h.includes('name'));
+          const idxPhone = rawHeaders.findIndex(h => h.includes('phone') || h.includes('mobile') || h.includes('whatsapp') || h.includes('contact'));
+          const idxPlan = rawHeaders.findIndex(h => h.includes('plan') || h.includes('month'));
+          const idxFee = rawHeaders.findIndex(h => h.includes('fee') || h.includes('amount') || h.includes('price'));
+          const idxStart = rawHeaders.findIndex(h => h.includes('start') || h.includes('join'));
+          const idxExpiry = rawHeaders.findIndex(h => h.includes('exp') || h.includes('valid') || h.includes('end'));
+          const idxMode = rawHeaders.findIndex(h => h.includes('mode') || h.includes('pay'));
+
+          const importedList = [];
+          for (let i = 1; i < lines.length; i++) {
+            const cols = parseCSVLine(lines[i]);
+            if (cols.length < 2) continue;
+
+            const bioId = (idxBio > -1 ? cols[idxBio] : cols[0]) || String(100 + i);
+            const name = (idxName > -1 ? cols[idxName] : cols[1]) || '';
+            const phoneRaw = (idxPhone > -1 ? cols[idxPhone] : cols[2]) || '';
+            const phone = phoneRaw.replace(/\D/g, '').slice(-10);
+
+            if (!name || phone.length < 10) continue;
+
+            const planMonths = parseInt(idxPlan > -1 ? cols[idxPlan] : '1', 10) || 1;
+            const fee = parseFloat(idxFee > -1 ? cols[idxFee] : '') || PLAN_PRICES[planMonths] || 700;
+            const startDate = idxStart > -1 && cols[idxStart] ? normalizeDateInput(cols[idxStart]) : getTodayISO();
+            const expiryDate = idxExpiry > -1 && cols[idxExpiry] ? normalizeDateInput(cols[idxExpiry]) : addMonthsToISO(startDate, planMonths);
+            const payMode = (idxMode > -1 && cols[idxMode]) ? cols[idxMode] : 'UPI';
+
+            importedList.push({
+              id: 'MEM_' + Date.now() + '_' + i,
+              bioId: bioId.trim(),
+              name: name.trim(),
+              phone,
+              planMonths,
+              fee,
+              startDate,
+              expiryDate,
+              payMode,
+              totalPaid: fee,
+              createdAt: Date.now() + i
+            });
+          }
+
+          if (!importedList.length) {
+            alert('No valid rows found in CSV. Make sure Name and 10-digit Phone Number are present.');
+            return;
+          }
+
+          if (isCloudActive && db) {
+            const batch = db.batch();
+            const colRef = db.collection('gyms').doc(GYM_TENANT_ID).collection('members');
+            importedList.forEach(item => {
+              const { id, ...data } = item;
+              batch.set(colRef.doc(id), data, { merge: true });
+            });
+            await batch.commit();
+          } else {
+            members = [...members, ...importedList];
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+            refreshAll();
+          }
+
+          event.target.value = '';
+          alert(`✅ ${importedList.length} members imported and synced successfully!`);
+        } catch (err) {
+          console.error(err);
+          alert('Error parsing CSV file. Please check the Sample CSV format.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==================== JPG EXPORT (GYM SUMMARY REPORT & MEMBER PASS) ====================
+    function exportSummaryJPG() {
+      const canvas = document.createElement('canvas');
+      const rowsToDraw = members.slice().reverse().slice(0, 15);
+      const rowHeight = 46;
+      canvas.width = 900;
+      canvas.height = 340 + Math.max(rowsToDraw.length, 1) * rowHeight + 60;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Header Banner
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(0, 0, canvas.width, 120);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 32px sans-serif';
+      ctx.fillText(`💪 ${settings.gymName} — Member Report`, 40, 56);
+
+      ctx.fillStyle = '#bfdbfe';
+      ctx.font = '18px sans-serif';
+      ctx.fillText(`Generated on: ${formatDate(getTodayISO())}  |  Total Members: ${members.length}`, 40, 92);
+
+      // KPI Summary Boxes
+      let active = 0, expiring = 0, expired = 0, rev = 0;
+      members.forEach(m => {
+        const d = getDaysLeft(m.expiryDate);
+        const s = getMemberStatus(d);
+        rev += (m.totalPaid || m.fee || 0);
+        if (s === 'active') active++;
+        if (s === 'expiring') expiring++;
+        if (s === 'expired') expired++;
+      });
+
+      const stats = [
+        { label: 'Active', val: String(active), color: '#059669' },
+        { label: 'Expiring (3d)', val: String(expiring), color: '#d97706' },
+        { label: 'Expired', val: String(expired), color: '#e11d48' },
+        { label: 'Collection', val: `₹${rev.toLocaleString('en-IN')}`, color: '#2563eb' }
+      ];
+
+      stats.forEach((st, idx) => {
+        const x = 40 + idx * 210;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x, 145, 195, 85);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.strokeRect(x, 145, 195, 85);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillText(st.label, x + 16, 175);
+
+        ctx.fillStyle = st.color;
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText(st.val, x + 16, 212);
+      });
+
+      // Table Header
+      const tableY = 260;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(40, tableY, 820, 44);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('Bio No', 55, tableY + 28);
+      ctx.fillText('Member Name', 155, tableY + 28);
+      ctx.fillText('Phone No', 395, tableY + 28);
+      ctx.fillText('Plan / Fee', 565, tableY + 28);
+      ctx.fillText('Expiry Date', 715, tableY + 28);
+
+      // Table Rows
+      if (!rowsToDraw.length) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '18px sans-serif';
+        ctx.fillText('No member records found.', 55, tableY + 80);
+      } else {
+        rowsToDraw.forEach((m, i) => {
+          const y = tableY + 44 + i * rowHeight;
+          ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#f1f5f9';
+          ctx.fillRect(40, y, 820, rowHeight);
+
+          const days = getDaysLeft(m.expiryDate);
+          ctx.fillStyle = '#1d4ed8';
+          ctx.font = 'bold 16px sans-serif';
+          ctx.fillText(`#${m.bioId}`, 55, y + 29);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '600 16px sans-serif';
+          ctx.fillText(m.name.slice(0, 22), 155, y + 29);
+
+          ctx.fillStyle = '#334155';
+          ctx.font = '16px sans-serif';
+          ctx.fillText(m.phone, 395, y + 29);
+
+          ctx.fillText(`${m.planMonths}M (₹${m.fee})`, 565, y + 29);
+
+          ctx.fillStyle = days < 0 ? '#e11d48' : (days <= 3 ? '#d97706' : '#059669');
+          ctx.font = 'bold 16px sans-serif';
+          ctx.fillText(formatDate(m.expiryDate), 715, y + 29);
+        });
+      }
+
+      // Download as JPG
+      const link = document.createElement('a');
+      link.download = `RK_Fitness_Report_${getTodayISO()}.jpg`;
+      link.href = canvas.toDataURL('image/jpeg', 0.95);
+      link.click();
+    }
+
+    function downloadMemberJPG(id) {
+      const m = members.find(x => x.id === id);
+      if (!m) return;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 420;
+      const ctx = canvas.getContext('2d');
+
+      // Card Background
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, 720, 420);
+
+      // Top Accent Stripe
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(0, 0, 720, 95);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(`💪 ${settings.gymName}`, 36, 52);
+
+      ctx.fillStyle = '#dbeafe';
+      ctx.font = '16px sans-serif';
+      ctx.fillText('OFFICIAL MEMBERSHIP PASS', 36, 78);
+
+      // Bio ID Badge
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(520, 22, 164, 52);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText(`BIO #${m.bioId}`, 542, 56);
+
+      // Member Details
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '15px sans-serif';
+      ctx.fillText('MEMBER NAME', 36, 145);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText(m.name, 36, 178);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '15px sans-serif';
+      ctx.fillText('PHONE NUMBER', 36, 228);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText(`+91 ${m.phone}`, 36, 256);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '15px sans-serif';
+      ctx.fillText('PLAN & AMOUNT', 380, 228);
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText(`${m.planMonths} Month(s) — ₹${m.fee}`, 380, 256);
+
+      // Validity Box
+      const days = getDaysLeft(m.expiryDate);
+      const isExp = days < 0;
+      ctx.fillStyle = isExp ? '#4c0519' : '#064e3b';
+      ctx.fillRect(36, 295, 648, 85);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '15px sans-serif';
+      ctx.fillText(`Start: ${formatDate(m.startDate)}`, 56, 330);
+
+      ctx.fillStyle = isExp ? '#fda4af' : '#6ee7b7';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(`Valid Till: ${formatDate(m.expiryDate)} (${isExp ? 'EXPIRED' : 'ACTIVE'})`, 56, 362);
+
+      const link = document.createElement('a');
+      link.download = `${m.name.replace(/\s+/g, '_')}_Bio_${m.bioId}_Pass.jpg`;
+      link.href = canvas.toDataURL('image/jpeg', 0.95);
+      link.click();
+    }
+
+    // ==================== SETTINGS & JSON BACKUP ====================
     async function saveSettings() {
       const gName = document.getElementById('setGymName').value.trim();
       const upi = document.getElementById('setUpiId').value.trim();
@@ -867,14 +1263,6 @@
 
       applySettingsUI();
       alert('Settings saved successfully!');
-    }
-
-    function exportCSV() {
-      if (!members.length) return alert('No member data available to export.');
-      const headers = ['Biometric_ID', 'Name', 'Phone', 'Plan_Months', 'Fee', 'Start_Date', 'Expiry_Date', 'Payment_Mode'];
-      const rows = members.map(m => [m.bioId, `"${m.name}"`, m.phone, m.planMonths, m.fee, m.startDate, m.expiryDate, m.payMode]);
-      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-      downloadFile(csv, 'rk_fitness_gym_members.csv', 'text/csv');
     }
 
     function exportJSON() {
