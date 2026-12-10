@@ -44,28 +44,122 @@
       box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
+
+    /* ==================== GLASS SIGN-IN & SLIDER STYLES ==================== */
+    .signin-bg {
+      background:
+        radial-gradient(circle at 15% 20%, rgba(59, 130, 246, 0.25), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.2), transparent 45%),
+        linear-gradient(135deg, #e0e7ff 0%, #f1f5f9 50%, #dbeafe 100%);
+    }
+    .signin-card {
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .glass-slider-track {
+      position: relative;
+      height: 58px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.07), 0 8px 20px rgba(37, 99, 235, 0.1);
+      overflow: hidden;
+      touch-action: none;
+    }
+    .glass-slider-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 0px;
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.18), rgba(16, 185, 129, 0.25));
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    .glass-slider-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(239, 246, 255, 0.85));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 255, 255, 1);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28), inset 0 1px 2px rgba(255, 255, 255, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      z-index: 10;
+      color: #2563eb;
+      font-weight: 800;
+      font-size: 18px;
+    }
+    .glass-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(0.97);
+    }
+    @keyframes shimmerText {
+      0% { background-position: -120% 0; }
+      100% { background-position: 120% 0; }
+    }
+    .slider-shimmer-label {
+      background: linear-gradient(90deg, #64748b 20%, #1e40af 50%, #64748b 80%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmerText 2.6s linear infinite;
+    }
   </style>
 </head>
 <body class="pb-28 select-none">
 
-  <!-- ==================== ADMIN PIN LOCK OVERLAY ==================== -->
-  <div id="pinOverlay" class="fixed inset-0 z-50 bg-slate-100/90 backdrop-blur-xl flex flex-col items-center justify-center p-6">
-    <div class="glass rounded-3xl p-7 max-w-xs w-full text-center space-y-5 shadow-xl">
-      <div class="w-14 h-14 rounded-2xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center mx-auto text-2xl">
-        🔐
+  <!-- ==================== PREMIUM GLASS SIGN-IN OVERLAY (ONCE A DAY) ==================== -->
+  <div id="pinOverlay" class="fixed inset-0 z-50 signin-bg flex flex-col items-center justify-center p-6 transition-opacity duration-300">
+    <div class="signin-card rounded-[32px] p-7 max-w-sm w-full text-center space-y-6">
+      
+      <!-- Brand Badge -->
+      <div class="space-y-2">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center mx-auto text-3xl shadow-lg shadow-blue-600/30">
+          💪
+        </div>
+        <h2 id="gymBrandLock" class="text-xl font-extrabold text-slate-900 tracking-tight">RK Fitness Gym</h2>
+        <p class="text-xs font-medium text-slate-500">Admin Portal • Unlocks once per day</p>
       </div>
-      <div>
-        <h2 id="gymBrandLock" class="text-lg font-extrabold text-slate-900">RK Fitness Gym Admin</h2>
-        <p class="text-xs text-slate-500 mt-1">Enter 4-digit Admin PIN to unlock</p>
-        <p class="text-[11px] text-blue-600 font-medium mt-0.5">(Default PIN: 1234)</p>
+
+      <!-- PIN Input Box -->
+      <div class="space-y-2">
+        <div class="flex justify-between items-center px-1">
+          <span class="text-[11px] font-bold text-slate-600">Enter 4-Digit PIN</span>
+          <span class="text-[11px] font-semibold text-blue-600">Default: 1234</span>
+        </div>
+        <input type="password" id="pinInput" maxlength="4" inputmode="numeric" placeholder="• • • •"
+          onkeydown="if(event.key==='Enter') verifyPin()"
+          class="w-full text-center tracking-[0.65em] text-2xl font-extrabold bg-white/80 border border-white rounded-2xl py-3.5 text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40 shadow-sm" />
+        <p id="pinError" class="hidden text-xs font-bold text-rose-600 pt-0.5">Incorrect PIN! Enter valid PIN and slide.</p>
       </div>
-      <input type="password" id="pinInput" maxlength="4" inputmode="numeric" placeholder="••••"
-        oninput="if(this.value.length===4) verifyPin()"
-        class="w-full text-center tracking-[0.7em] text-2xl font-bold bg-white border border-slate-300 rounded-2xl py-3 text-blue-600 focus:outline-none focus:border-blue-600 shadow-inner" />
-      <p id="pinError" class="hidden text-xs font-medium text-rose-600">Incorrect PIN. Please try again.</p>
-      <button type="button" onclick="verifyPin()" class="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 font-bold text-sm text-white shadow-lg shadow-blue-600/25 transition">
-        Unlock Dashboard
-      </button>
+
+      <!-- Glassmorphism Slide-to-Sign-In Control -->
+      <div class="space-y-2 pt-1">
+        <div id="sliderTrack" class="glass-slider-track flex items-center justify-center">
+          <div id="sliderFill" class="glass-slider-fill"></div>
+          <span id="sliderLabel" class="slider-shimmer-label text-xs font-extrabold tracking-wide pl-8 pointer-events-none">
+            Slide to Sign In →
+          </span>
+          <div id="sliderThumb" class="glass-slider-thumb">
+            ➔
+          </div>
+        </div>
+        <p class="text-[10px] font-medium text-slate-400">Session stays active all day after sign in</p>
+      </div>
+
     </div>
   </div>
 
@@ -386,6 +480,7 @@
     // ==================== STATE & INITIALIZATION ====================
     const STORAGE_KEY = 'rk_fitness_gym_members_v1';
     const SETTINGS_KEY = 'rk_fitness_gym_settings_v1';
+    const DAILY_AUTH_KEY = 'rk_fitness_gym_unlocked_date_v1';
     const PLAN_PRICES = { 1: 700, 2: 1200, 3: 1800 };
 
     let db = null;
@@ -402,6 +497,8 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       applySettingsUI();
+      checkDailySession();
+      initGlassSlider();
       initDatabase();
       refreshAll();
     });
@@ -472,26 +569,100 @@
 
     function applySettingsUI() {
       document.getElementById('headerGymName').innerText = `💪 ${settings.gymName}`;
-      document.getElementById('gymBrandLock').innerText = `${settings.gymName} Admin`;
+      document.getElementById('gymBrandLock').innerText = settings.gymName;
       document.getElementById('setGymName').value = settings.gymName;
       document.getElementById('setUpiId').value = settings.upiId;
       document.getElementById('setNewPin').value = settings.pin;
     }
 
-    // ==================== PIN SECURITY ====================
+    // ==================== ONCE-A-DAY SESSION & GLASS SLIDER ====================
+    function checkDailySession() {
+      const unlockedDate = localStorage.getItem(DAILY_AUTH_KEY);
+      if (unlockedDate === getTodayISO()) {
+        document.getElementById('pinOverlay').classList.add('hidden');
+      }
+    }
+
+    function initGlassSlider() {
+      const track = document.getElementById('sliderTrack');
+      const thumb = document.getElementById('sliderThumb');
+      const fill = document.getElementById('sliderFill');
+      if (!track || !thumb) return;
+
+      let dragging = false;
+      let startX = 0;
+
+      const resetSlider = () => {
+        thumb.style.transition = 'left 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
+        fill.style.transition = 'width 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
+        thumb.style.left = '4px';
+        fill.style.width = '0px';
+      };
+
+      const onStart = (clientX) => {
+        dragging = true;
+        startX = clientX - thumb.offsetLeft;
+        thumb.style.transition = 'none';
+        fill.style.transition = 'none';
+      };
+
+      const onMove = (clientX) => {
+        if (!dragging) return;
+        const maxLeft = track.clientWidth - thumb.clientWidth - 6;
+        let newLeft = clientX - startX;
+        if (newLeft < 4) newLeft = 4;
+        if (newLeft > maxLeft) newLeft = maxLeft;
+        thumb.style.left = newLeft + 'px';
+        fill.style.width = (newLeft + thumb.clientWidth / 2) + 'px';
+
+        if (newLeft >= maxLeft - 4) {
+          dragging = false;
+          const isValid = verifyPin();
+          if (!isValid) {
+            setTimeout(resetSlider, 180);
+          } else {
+            setTimeout(resetSlider, 500);
+          }
+        }
+      };
+
+      const onEnd = () => {
+        if (!dragging) return;
+        dragging = false;
+        resetSlider();
+      };
+
+      // Touch Events
+      thumb.addEventListener('touchstart', e => onStart(e.touches[0].clientX), { passive: true });
+      window.addEventListener('touchmove', e => { if (dragging) onMove(e.touches[0].clientX); }, { passive: true });
+      window.addEventListener('touchend', onEnd);
+
+      // Mouse Events
+      thumb.addEventListener('mousedown', e => onStart(e.clientX));
+      window.addEventListener('mousemove', e => { if (dragging) onMove(e.clientX); });
+      window.addEventListener('mouseup', onEnd);
+    }
+
     function verifyPin() {
-      const entered = document.getElementById('pinInput').value;
+      const entered = document.getElementById('pinInput').value.trim();
       if (entered === settings.pin) {
+        // Save today's date so refresh won't ask for PIN again today
+        localStorage.setItem(DAILY_AUTH_KEY, getTodayISO());
         document.getElementById('pinOverlay').classList.add('hidden');
         document.getElementById('pinInput').value = '';
         document.getElementById('pinError').classList.add('hidden');
+        return true;
       } else {
         document.getElementById('pinError').classList.remove('hidden');
-        document.getElementById('pinInput').value = '';
+        document.getElementById('pinInput').focus();
+        return false;
       }
     }
 
     function lockApp() {
+      localStorage.removeItem(DAILY_AUTH_KEY);
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinError').classList.add('hidden');
       document.getElementById('pinOverlay').classList.remove('hidden');
     }
 
@@ -526,7 +697,6 @@
       return `${y}-${m}-${d}`;
     }
 
-    // Normalize various date formats from CSV (DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD) -> YYYY-MM-DD
     function normalizeDateInput(raw) {
       if (!raw) return getTodayISO();
       const clean = raw.replace(/['"]/g, '').trim();
@@ -885,8 +1055,8 @@
               <button type="button" onclick="downloadMemberJPG('${m.id}')" title="Download JPG Pass" class="px-2.5 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-[11px] font-bold text-purple-700">
                 🖼️ JPG
               </button>
-              <button type="button" onclick="openEditModal('${m.id}')" title="Edit" class="px-2 py-1.5 rounded-lg bg-slate-100 text-[11px] text-slate-700">✏️</button>
-              <button type="button" onclick="deleteMember('${m.id}')" title="Delete" class="px-2 py-1.5 rounded-lg bg-rose-50 text-[11px] text-rose-600">🗑️</button>
+              <button type="button" onclick="openEditModal('${m.id}')" title="Edit" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-[11px] text-slate-700">✏️</button>
+              <button type="button" onclick="deleteMember('${m.id}')" title="Delete" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-[11px] text-rose-600">🗑️</button>
             </div>
           </div>
         `;
@@ -896,7 +1066,6 @@
     // ==================== PROPER CSV EXPORT & BULK IMPORT ====================
     function exportCSV() {
       if (!members.length) return alert('No member data available to export.');
-      // Clean Excel-friendly headers
       const headers = [
         'Bio No',
         'Member Name',
@@ -912,7 +1081,6 @@
       const rows = members.map(m => {
         const days = getDaysLeft(m.expiryDate);
         const statusText = days < 0 ? 'Expired' : (days <= 3 ? `Expiring (${days}d)` : 'Active');
-        // Prefix phone with tab or keep clean string so Excel doesn't turn into scientific notation
         const cleanBio = `"${String(m.bioId).replace(/"/g, '""')}"`;
         const cleanName = `"${String(m.name).replace(/"/g, '""')}"`;
         const cleanPhone = `"${String(m.phone)}"`;
@@ -929,7 +1097,6 @@
         ];
       });
 
-      // \uFEFF UTF-8 BOM ensures Excel opens columns and symbols properly
       const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\r\n');
       downloadFile(csvContent, `RK_Fitness_Gym_Members_${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
     }
@@ -983,7 +1150,6 @@
 
           const rawHeaders = parseCSVLine(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
           
-          // Smart column index detection
           const idxBio = rawHeaders.findIndex(h => h.includes('bio') || h.includes('id') || h.includes('no'));
           const idxName = rawHeaders.findIndex(h => h.includes('name'));
           const idxPhone = rawHeaders.findIndex(h => h.includes('phone') || h.includes('mobile') || h.includes('whatsapp') || h.includes('contact'));
@@ -1055,7 +1221,7 @@
       reader.readAsText(file);
     }
 
-    // ==================== JPG EXPORT (GYM SUMMARY REPORT & MEMBER PASS) ====================
+    // ==================== JPG EXPORT ====================
     function exportSummaryJPG() {
       const canvas = document.createElement('canvas');
       const rowsToDraw = members.slice().reverse().slice(0, 15);
@@ -1064,11 +1230,9 @@
       canvas.height = 340 + Math.max(rowsToDraw.length, 1) * rowHeight + 60;
       const ctx = canvas.getContext('2d');
 
-      // Background
       ctx.fillStyle = '#f8fafc';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Header Banner
       ctx.fillStyle = '#1e3a8a';
       ctx.fillRect(0, 0, canvas.width, 120);
 
@@ -1080,7 +1244,6 @@
       ctx.font = '18px sans-serif';
       ctx.fillText(`Generated on: ${formatDate(getTodayISO())}  |  Total Members: ${members.length}`, 40, 92);
 
-      // KPI Summary Boxes
       let active = 0, expiring = 0, expired = 0, rev = 0;
       members.forEach(m => {
         const d = getDaysLeft(m.expiryDate);
@@ -1114,7 +1277,6 @@
         ctx.fillText(st.val, x + 16, 212);
       });
 
-      // Table Header
       const tableY = 260;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(40, tableY, 820, 44);
@@ -1126,7 +1288,6 @@
       ctx.fillText('Plan / Fee', 565, tableY + 28);
       ctx.fillText('Expiry Date', 715, tableY + 28);
 
-      // Table Rows
       if (!rowsToDraw.length) {
         ctx.fillStyle = '#64748b';
         ctx.font = '18px sans-serif';
@@ -1158,7 +1319,6 @@
         });
       }
 
-      // Download as JPG
       const link = document.createElement('a');
       link.download = `RK_Fitness_Report_${getTodayISO()}.jpg`;
       link.href = canvas.toDataURL('image/jpeg', 0.95);
@@ -1174,11 +1334,9 @@
       canvas.height = 420;
       const ctx = canvas.getContext('2d');
 
-      // Card Background
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, 720, 420);
 
-      // Top Accent Stripe
       ctx.fillStyle = '#2563eb';
       ctx.fillRect(0, 0, 720, 95);
 
@@ -1190,14 +1348,12 @@
       ctx.font = '16px sans-serif';
       ctx.fillText('OFFICIAL MEMBERSHIP PASS', 36, 78);
 
-      // Bio ID Badge
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(520, 22, 164, 52);
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 22px sans-serif';
       ctx.fillText(`BIO #${m.bioId}`, 542, 56);
 
-      // Member Details
       ctx.fillStyle = '#94a3b8';
       ctx.font = '15px sans-serif';
       ctx.fillText('MEMBER NAME', 36, 145);
@@ -1219,7 +1375,6 @@
       ctx.font = 'bold 22px sans-serif';
       ctx.fillText(`${m.planMonths} Month(s) — ₹${m.fee}`, 380, 256);
 
-      // Validity Box
       const days = getDaysLeft(m.expiryDate);
       const isExp = days < 0;
       ctx.fillStyle = isExp ? '#4c0519' : '#064e3b';
