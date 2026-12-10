@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f8fafc" />
+  <title>RK Fitness Gym — Cloud Data & Fee Reminder Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Firebase Compat SDKs for Single-File HTML -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 50%, #f8fafc 100%);
+      color: #0f172a;
+      min-height: 100vh;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+    .glass-dock {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-top: 1px solid rgba(203, 213, 225, 0.7);
+      box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.04);
+    }
+    .nav-btn.active {
+      color: #2563eb;
+      background: rgba(37, 99, 235, 0.1);
+    }
+    .plan-card.selected {
+      border-color: #2563eb;
+      background: rgba(37, 99, 235, 0.08);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="pb-28 select-none">
+
+  <!-- ==================== ADMIN PIN LOCK OVERLAY ==================== -->
+  <div id="pinOverlay" class="fixed inset-0 z-50 bg-slate-100/90 backdrop-blur-xl flex flex-col items-center justify-center p-6">
+    <div class="glass rounded-3xl p-7 max-w-xs w-full text-center space-y-5 shadow-xl">
+      <div class="w-14 h-14 rounded-2xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center mx-auto text-2xl">
+        🔐
+      </div>
+      <div>
+        <h2 id="gymBrandLock" class="text-lg font-extrabold text-slate-900">RK Fitness Gym Admin</h2>
+        <p class="text-xs text-slate-500 mt-1">Enter 4-digit Admin PIN to unlock</p>
+        <p class="text-[11px] text-blue-600 font-medium mt-0.5">(Default PIN: 1234)</p>
+      </div>
+      <input type="password" id="pinInput" maxlength="4" inputmode="numeric" placeholder="••••"
+        oninput="if(this.value.length===4) verifyPin()"
+        class="w-full text-center tracking-[0.7em] text-2xl font-bold bg-white border border-slate-300 rounded-2xl py-3 text-blue-600 focus:outline-none focus:border-blue-600 shadow-inner" />
+      <p id="pinError" class="hidden text-xs font-medium text-rose-600">Incorrect PIN. Please try again.</p>
+      <button type="button" onclick="verifyPin()" class="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 font-bold text-sm text-white shadow-lg shadow-blue-600/25 transition">
+        Unlock Dashboard
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="glass sticky top-0 z-30 px-4 py-3.5 flex justify-between items-center">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 id="headerGymName" class="text-base font-extrabold text-slate-900 tracking-tight">
+          💪 RK Fitness Gym
+        </h1>
+        <span id="syncBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+          ☁️ Cloud Live
+        </span>
+      </div>
+      <p class="text-[11px] text-slate-500 font-medium">Biometric Data & Fee Reminder CRM</p>
+    </div>
+    <button type="button" onclick="openAddModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white shadow-md shadow-blue-600/20 active:scale-95 transition">
+      + Add Member
+    </button>
+  </header>
+
+  <!-- ==================== TAB 1: DASHBOARD ==================== -->
+  <main id="tabDashboard" class="max-w-md mx-auto p-4 space-y-5">
+    
+    <!-- Quick Add Member Action Card -->
+    <div onclick="openAddModal()" class="glass rounded-2xl p-4 border-blue-200 flex items-center justify-between cursor-pointer active:scale-98 transition hover:border-blue-400">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-xl font-bold shadow-md shadow-blue-600/20">
+          +
+        </div>
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Add New Member</h2>
+          <p class="text-[11px] text-slate-500 font-medium">1M ₹700 • 2M ₹1,200 • 3M ₹1,800</p>
+        </div>
+      </div>
+      <span class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-600 font-bold text-xs border border-blue-200">Register →</span>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-2 gap-3">
+      <div class="glass rounded-2xl p-4">
+        <p class="text-xs font-medium text-slate-500">Active Members</p>
+        <div class="flex items-baseline justify-between mt-1">
+          <p id="kpiActive" class="text-2xl font-extrabold text-emerald-600">0</p>
+          <span id="kpiTotal" class="text-[11px] font-medium text-slate-400">Total: 0</span>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <p class="text-xs font-medium text-slate-500">Total Collection</p>
+        <p id="kpiRevenue" class="text-2xl font-extrabold text-blue-600 mt-1">₹0</p>
+      </div>
+      <div class="glass rounded-2xl p-3.5 border-amber-200/80">
+        <p class="text-[11px] font-semibold text-amber-700">Expiring in 3 Days</p>
+        <p id="kpiExpiring" class="text-xl font-extrabold text-amber-600 mt-0.5">0</p>
+      </div>
+      <div class="glass rounded-2xl p-3.5 border-rose-200/80">
+        <p class="text-[11px] font-semibold text-rose-700">Overdue / Expired</p>
+        <p id="kpiExpired" class="text-xl font-extrabold text-rose-600 mt-0.5">0</p>
+      </div>
+    </div>
+
+    <!-- Urgent Reminders Priority List -->
+    <section class="space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm font-bold text-slate-800">🔔 Urgent Fee Reminders</h2>
+        <button type="button" onclick="switchTab('reminders')" class="text-xs text-blue-600 font-semibold">View All →</button>
+      </div>
+      <div id="urgentReminderList" class="space-y-2.5"></div>
+    </section>
+  </main>
+
+  <!-- ==================== TAB 2: ALL MEMBERS ==================== -->
+  <main id="tabMembers" class="hidden max-w-md mx-auto p-4 space-y-4">
+    <div class="flex gap-2">
+      <input type="text" id="memberSearch" oninput="renderMembers()" placeholder="🔍 Search name, phone or Biometric ID..."
+        class="flex-1 glass rounded-2xl px-4 py-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500" />
+      <button type="button" onclick="openAddModal()" class="px-4 rounded-2xl bg-blue-600 text-white font-bold text-xs whitespace-nowrap shadow-md shadow-blue-600/20">
+        + Add
+      </button>
+    </div>
+
+    <div class="flex gap-2 overflow-x-auto no-scrollbar">
+      <button type="button" onclick="setMemberFilter('all')" id="fAll" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white">All</button>
+      <button type="button" onclick="setMemberFilter('active')" id="fActive" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold glass text-slate-600">Active</button>
+      <button type="button" onclick="setMemberFilter('expiring')" id="fExpiring" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold glass text-slate-600">Expiring Soon</button>
+      <button type="button" onclick="setMemberFilter('expired')" id="fExpired" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold glass text-slate-600">Expired</button>
+    </div>
+
+    <div id="allMembersList" class="space-y-3"></div>
+  </main>
+
+  <!-- ==================== TAB 3: REMINDER CENTER ==================== -->
+  <main id="tabReminders" class="hidden max-w-md mx-auto p-4 space-y-4">
+    <div class="glass rounded-2xl p-4 space-y-1.5 border-blue-200">
+      <h2 class="text-sm font-bold text-blue-700">📲 1-Click WhatsApp Reminder Center</h2>
+      <p class="text-[11px] text-slate-500 leading-relaxed">
+        Members whose plans expire within 3 days or have already expired appear here automatically. Tap WhatsApp Remind to send a pre-filled payment reminder.
+      </p>
+    </div>
+    <div id="fullReminderList" class="space-y-3"></div>
+  </main>
+
+  <!-- ==================== TAB 4: SETTINGS & CLOUD BACKUP ==================== -->
+  <main id="tabSettings" class="hidden max-w-md mx-auto p-4 space-y-4">
+    <section class="glass rounded-2xl p-4 space-y-3">
+      <h3 class="text-sm font-bold text-slate-800">⚙️ Gym Profile & Payment Settings</h3>
+      <div>
+        <label class="text-[11px] font-semibold text-slate-500">Gym Name</label>
+        <input type="text" id="setGymName" class="w-full mt-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500" />
+      </div>
+      <div>
+        <label class="text-[11px] font-semibold text-slate-500">UPI ID (Included in WhatsApp Reminder)</label>
+        <input type="text" id="setUpiId" placeholder="rkfitness@okicici" class="w-full mt-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500" />
+      </div>
+      <div>
+        <label class="text-[11px] font-semibold text-slate-500">Admin PIN (4 Digits)</label>
+        <input type="text" id="setNewPin" maxlength="4" inputmode="numeric" class="w-full mt-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500" />
+      </div>
+      <button type="button" onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-600/20">
+        Save Settings
+      </button>
+    </section>
+
+    <section class="glass rounded-2xl p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-bold text-slate-800">☁️ Cloud Sync & Data Backup</h3>
+        <span id="cloudStatusDetail" class="text-[11px] font-bold text-emerald-600">Connected (Firebase Live)</span>
+      </div>
+      <p class="text-[11px] text-slate-500 leading-relaxed">
+        All member records and renewals sync automatically in real time with Firebase Firestore across all devices.
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="exportCSV()" class="py-2.5 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+          📥 Export Excel (CSV)
+        </button>
+        <button type="button" onclick="exportJSON()" class="py-2.5 px-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold">
+          📦 Backup (JSON)
+        </button>
+      </div>
+      <label class="block w-full py-2.5 px-3 rounded-xl bg-white text-center text-xs font-semibold text-slate-600 cursor-pointer border border-dashed border-slate-300 hover:border-blue-400">
+        📤 Restore JSON Backup (Syncs to Cloud)
+        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+      </label>
+      <button type="button" onclick="lockApp()" class="w-full py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold">
+        🔒 Lock App Now
+      </button>
+    </section>
+  </main>
+
+  <!-- ==================== ADD / EDIT MEMBER MODAL ==================== -->
+  <div id="memberModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl p-5 max-w-md w-full space-y-3.5 border border-slate-200 shadow-2xl my-auto">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
+        <h3 id="modalTitle" class="text-base font-extrabold text-slate-900">➕ Add New Member</h3>
+        <button type="button" onclick="closeMemberModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-xs font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <input type="hidden" id="editMemberId" />
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="col-span-1">
+          <label class="text-[11px] font-semibold text-slate-600">Biometric ID *</label>
+          <input type="text" id="mBioId" placeholder="e.g. 104" class="w-full mt-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-blue-700 font-bold focus:outline-none focus:border-blue-500" />
+        </div>
+        <div class="col-span-2">
+          <label class="text-[11px] font-semibold text-slate-600">Full Name *</label>
+          <input type="text" id="mName" placeholder="e.g. Rahul Sharma" class="w-full mt-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500" />
+        </div>
+      </div>
+
+      <div>
+        <label class="text-[11px] font-semibold text-slate-600">WhatsApp Number (10 Digits) *</label>
+        <input type="tel" id="mPhone" maxlength="10" inputmode="numeric" placeholder="9876543210" class="w-full mt-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500" />
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-[11px] font-semibold text-slate-600">Select Membership Plan *</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="selectPlanOption(1, 700)" id="planCard1" class="plan-card selected p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-center transition">
+            <p class="text-xs font-bold text-slate-800">1 Month</p>
+            <p class="text-sm font-extrabold text-blue-600 mt-0.5">₹700</p>
+            <p class="text-[10px] text-slate-500">30 Days</p>
+          </button>
+          <button type="button" onclick="selectPlanOption(2, 1200)" id="planCard2" class="plan-card p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-center transition">
+            <p class="text-xs font-bold text-slate-800">2 Months</p>
+            <p class="text-sm font-extrabold text-blue-600 mt-0.5">₹1,200</p>
+            <p class="text-[10px] text-slate-500">60 Days</p>
+          </button>
+          <button type="button" onclick="selectPlanOption(3, 1800)" id="planCard3" class="plan-card p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-center transition">
+            <p class="text-xs font-bold text-slate-800">3 Months</p>
+            <p class="text-sm font-extrabold text-blue-600 mt-0.5">₹1,800</p>
+            <p class="text-[10px] text-slate-500">90 Days</p>
+          </button>
+        </div>
+        <input type="hidden" id="mPlan" value="1" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600">Fee Amount (₹) *</label>
+          <input type="number" id="mFee" value="700" class="w-full mt-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-emerald-700 font-extrabold focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600">Payment Mode</label>
+          <select id="mPayMode" class="w-full mt-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500">
+            <option value="UPI">UPI / Online</option>
+            <option value="Cash">Cash</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600">Joining / Start Date</label>
+          <input type="date" id="mStartDate" onchange="autoCalcExpiry()" class="w-full mt-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600">Expiry Date (Auto)</label>
+          <input type="date" id="mExpiryDate" class="w-full mt-1 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-amber-800 font-bold focus:outline-none" />
+        </div>
+      </div>
+
+      <button type="button" id="saveMemberBtn" onclick="saveMember()" class="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 font-bold text-sm text-white shadow-lg shadow-blue-600/25 mt-1 transition">
+        ✅ Save Member
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== QUICK RENEW MODAL ==================== -->
+  <div id="renewModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-5 max-w-xs w-full space-y-4 border border-slate-200 shadow-2xl">
+      <h3 class="text-base font-extrabold text-slate-900">🔄 Renew Membership</h3>
+      <p id="renewMemberInfo" class="text-xs text-slate-500 font-medium"></p>
+      <input type="hidden" id="renewId" />
+      
+      <div>
+        <label class="text-[11px] font-semibold text-slate-600">Select Renewal Plan</label>
+        <select id="renewMonths" onchange="updateRenewPrice()" class="w-full mt-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs text-slate-900 font-bold">
+          <option value="1">1 Month — ₹700 (+30 Days)</option>
+          <option value="2">2 Months — ₹1,200 (+60 Days)</option>
+          <option value="3">3 Months — ₹1,800 (+90 Days)</option>
+        </select>
+      </div>
+      
+      <div>
+        <label class="text-[11px] font-semibold text-slate-600">Amount Paid (₹)</label>
+        <input type="number" id="renewAmount" value="700" class="w-full mt-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-emerald-700 font-extrabold" />
+      </div>
+      
+      <div class="flex gap-2">
+        <button type="button" onclick="document.getElementById('renewModal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">Cancel</button>
+        <button type="button" onclick="confirmRenew()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow-md shadow-emerald-600/20">Confirm Renew</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM DOCK NAVIGATION ==================== -->
+  <nav class="glass-dock fixed bottom-0 left-0 right-0 z-30 px-2 py-2">
+    <div class="max-w-md mx-auto grid grid-cols-4 gap-1">
+      <button type="button" onclick="switchTab('dashboard')" id="navDashboard" class="nav-btn active flex flex-col items-center py-1.5 rounded-2xl text-slate-500 transition">
+        <span class="text-base">📊</span>
+        <span class="text-[10px] font-bold mt-0.5">Dashboard</span>
+      </button>
+      <button type="button" onclick="switchTab('members')" id="navMembers" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-slate-500 transition">
+        <span class="text-base">👥</span>
+        <span class="text-[10px] font-bold mt-0.5">Members</span>
+      </button>
+      <button type="button" onclick="switchTab('reminders')" id="navReminders" class="nav-btn relative flex flex-col items-center py-1.5 rounded-2xl text-slate-500 transition">
+        <span class="text-base">🔔</span>
+        <span id="navBadge" class="hidden absolute top-1 right-5 w-4 h-4 rounded-full bg-rose-600 text-[9px] font-bold text-white flex items-center justify-center">0</span>
+        <span class="text-[10px] font-bold mt-0.5">Reminders</span>
+      </button>
+      <button type="button" onclick="switchTab('settings')" id="navSettings" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-slate-500 transition">
+        <span class="text-base">⚙️</span>
+        <span class="text-[10px] font-bold mt-0.5">Admin</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // ==================== FIREBASE CONFIGURATION ====================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB6USs_DmVrEJ2Nl2_j_2RCqrNdDMLd2xc",
+      authDomain: "rk--fitness-gym.firebaseapp.com",
+      projectId: "rk--fitness-gym",
+      storageBucket: "rk--fitness-gym.firebasestorage.app",
+      messagingSenderId: "1043182053424",
+      appId: "1:1043182053424:web:a88fe83d472509f2bd25f5"
+    };
+
+    const GYM_TENANT_ID = "rk_fitness_gym_main";
+
+    // ==================== STATE & INITIALIZATION ====================
+    const STORAGE_KEY = 'rk_fitness_gym_members_v1';
+    const SETTINGS_KEY = 'rk_fitness_gym_settings_v1';
+    const PLAN_PRICES = { 1: 700, 2: 1200, 3: 1800 };
+
+    let db = null;
+    let isCloudActive = false;
+
+    let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {
+      gymName: 'RK Fitness Gym',
+      upiId: '',
+      pin: '1234'
+    };
+
+    let members = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let currentFilter = 'all';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      applySettingsUI();
+      initDatabase();
+      refreshAll();
+    });
+
+    function initDatabase() {
+      if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && typeof firebase !== 'undefined') {
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          db = firebase.firestore();
+          db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+          isCloudActive = true;
+          updateCloudStatusUI(true);
+          listenToCloudData();
+        } catch (err) {
+          console.error("Firebase init failed, falling back to LocalStorage:", err);
+          updateCloudStatusUI(false);
+        }
+      } else {
+        updateCloudStatusUI(false);
+      }
+    }
+
+    function updateCloudStatusUI(connected) {
+      const badge = document.getElementById('syncBadge');
+      const detail = document.getElementById('cloudStatusDetail');
+      if (connected) {
+        badge.innerText = '☁️ Cloud Live';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200';
+        if (detail) {
+          detail.innerText = 'Connected (Firebase Live)';
+          detail.className = 'text-[11px] font-bold text-emerald-600';
+        }
+      } else {
+        badge.innerText = 'Local Mode';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200';
+        if (detail) {
+          detail.innerText = 'Offline / Local';
+          detail.className = 'text-[11px] font-bold text-amber-600';
+        }
+      }
+    }
+
+    function listenToCloudData() {
+      if (!db) return;
+      const gymRef = db.collection('gyms').doc(GYM_TENANT_ID);
+
+      gymRef.onSnapshot(doc => {
+        if (doc.exists && doc.data().settings) {
+          settings = { ...settings, ...doc.data().settings };
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+          applySettingsUI();
+        }
+      });
+
+      gymRef.collection('members').onSnapshot(snapshot => {
+        const cloudMembers = [];
+        snapshot.forEach(doc => {
+          cloudMembers.push({ id: doc.id, ...doc.data() });
+        });
+        cloudMembers.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        members = cloudMembers;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+        refreshAll();
+      });
+    }
+
+    function applySettingsUI() {
+      document.getElementById('headerGymName').innerText = `💪 ${settings.gymName}`;
+      document.getElementById('gymBrandLock').innerText = `${settings.gymName} Admin`;
+      document.getElementById('setGymName').value = settings.gymName;
+      document.getElementById('setUpiId').value = settings.upiId;
+      document.getElementById('setNewPin').value = settings.pin;
+    }
+
+    // ==================== PIN SECURITY ====================
+    function verifyPin() {
+      const entered = document.getElementById('pinInput').value;
+      if (entered === settings.pin) {
+        document.getElementById('pinOverlay').classList.add('hidden');
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinError').classList.add('hidden');
+      } else {
+        document.getElementById('pinError').classList.remove('hidden');
+        document.getElementById('pinInput').value = '';
+      }
+    }
+
+    function lockApp() {
+      document.getElementById('pinOverlay').classList.remove('hidden');
+    }
+
+    // ==================== DATE & STATUS HELPERS ====================
+    function getDaysLeft(expiryStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const [y, m, d] = expiryStr.split('-').map(Number);
+      const exp = new Date(y, m - 1, d);
+      exp.setHours(0, 0, 0, 0);
+      return Math.round((exp - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function getMemberStatus(daysLeft) {
+      if (daysLeft < 0) return 'expired';
+      if (daysLeft <= 3) return 'expiring';
+      return 'active';
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tab) {
+      ['dashboard', 'members', 'reminders', 'settings'].forEach(t => {
+        document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+        document.getElementById('nav' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+      });
+      refreshAll();
+    }
+
+    // ==================== PLAN SELECTION LOGIC ====================
+    function selectPlanOption(months, fee) {
+      document.getElementById('mPlan').value = months;
+      document.getElementById('mFee').value = fee;
+      highlightPlanCard(months);
+      autoCalcExpiry();
+    }
+
+    function highlightPlanCard(months) {
+      [1, 2, 3].forEach(m => {
+        const card = document.getElementById('planCard' + m);
+        if (card) card.classList.toggle('selected', m === parseInt(months, 10));
+      });
+    }
+
+    function autoCalcExpiry() {
+      const start = document.getElementById('mStartDate').value;
+      const months = parseInt(document.getElementById('mPlan').value, 10) || 1;
+      if (!start) return;
+      const [y, m, d] = start.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + months * 30);
+      const ey = dt.getFullYear();
+      const em = String(dt.getMonth() + 1).padStart(2, '0');
+      const ed = String(dt.getDate()).padStart(2, '0');
+      document.getElementById('mExpiryDate').value = `${ey}-${em}-${ed}`;
+    }
+
+    // ==================== ADD / EDIT MEMBER (CLOUD + LOCAL) ====================
+    function openAddModal() {
+      document.getElementById('modalTitle').innerText = '➕ Add New Member';
+      document.getElementById('editMemberId').value = '';
+      document.getElementById('mBioId').value = '';
+      document.getElementById('mName').value = '';
+      document.getElementById('mPhone').value = '';
+      document.getElementById('mPayMode').value = 'UPI';
+
+      document.getElementById('mStartDate').value = getTodayISO();
+      selectPlanOption(1, 700);
+      document.getElementById('memberModal').classList.remove('hidden');
+    }
+
+    function openEditModal(id) {
+      const m = members.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('modalTitle').innerText = '✏️ Edit Member Details';
+      document.getElementById('editMemberId').value = m.id;
+      document.getElementById('mBioId').value = m.bioId;
+      document.getElementById('mName').value = m.name;
+      document.getElementById('mPhone').value = m.phone;
+      document.getElementById('mPlan').value = m.planMonths;
+      document.getElementById('mFee').value = m.fee;
+      document.getElementById('mStartDate').value = m.startDate;
+      document.getElementById('mExpiryDate').value = m.expiryDate;
+      document.getElementById('mPayMode').value = m.payMode || 'UPI';
+      
+      highlightPlanCard(m.planMonths);
+      document.getElementById('memberModal').classList.remove('hidden');
+    }
+
+    function closeMemberModal() {
+      document.getElementById('memberModal').classList.add('hidden');
+    }
+
+    async function saveMember() {
+      const editId = document.getElementById('editMemberId').value;
+      const bioId = document.getElementById('mBioId').value.trim();
+      const name = document.getElementById('mName').value.trim();
+      const phone = document.getElementById('mPhone').value.replace(/\D/g, '');
+      const fee = parseFloat(document.getElementById('mFee').value) || 0;
+      const planMonths = parseInt(document.getElementById('mPlan').value, 10) || 1;
+      const startDate = document.getElementById('mStartDate').value;
+      const expiryDate = document.getElementById('mExpiryDate').value;
+      const payMode = document.getElementById('mPayMode').value;
+
+      if (!bioId || !name || phone.length < 10 || !expiryDate) {
+        alert('Please enter Biometric ID, Full Name, 10-digit WhatsApp Number, and Expiry Date.');
+        return;
+      }
+
+      const memberId = editId || ('MEM_' + Date.now());
+      const existing = members.find(m => m.id === editId);
+
+      const memberPayload = {
+        bioId,
+        name,
+        phone,
+        fee,
+        planMonths,
+        startDate,
+        expiryDate,
+        payMode,
+        totalPaid: existing ? (existing.totalPaid || fee) : fee,
+        createdAt: existing ? (existing.createdAt || Date.now()) : Date.now()
+      };
+
+      if (isCloudActive && db) {
+        await db.collection('gyms').doc(GYM_TENANT_ID).collection('members').doc(memberId).set(memberPayload, { merge: true });
+      } else {
+        if (editId) {
+          const idx = members.findIndex(m => m.id === editId);
+          if (idx > -1) members[idx] = { id: memberId, ...memberPayload };
+        } else {
+          members.push({ id: memberId, ...memberPayload });
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+        refreshAll();
+      }
+
+      closeMemberModal();
+    }
+
+    async function deleteMember(id) {
+      if (!confirm('Are you sure you want to delete this member record?')) return;
+      if (isCloudActive && db) {
+        await db.collection('gyms').doc(GYM_TENANT_ID).collection('members').doc(id).delete();
+      } else {
+        members = members.filter(m => m.id !== id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+        refreshAll();
+      }
+    }
+
+    // ==================== QUICK RENEW ====================
+    function openRenewModal(id) {
+      const m = members.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('renewId').value = m.id;
+      document.getElementById('renewMemberInfo').innerText = `${m.name} (Biometric ID: #${m.bioId}) • Current Expiry: ${formatDate(m.expiryDate)}`;
+      
+      const defaultMonths = [1, 2, 3].includes(m.planMonths) ? m.planMonths : 1;
+      document.getElementById('renewMonths').value = defaultMonths;
+      document.getElementById('renewAmount').value = PLAN_PRICES[defaultMonths];
+      document.getElementById('renewModal').classList.remove('hidden');
+    }
+
+    function updateRenewPrice() {
+      const m = parseInt(document.getElementById('renewMonths').value, 10);
+      document.getElementById('renewAmount').value = PLAN_PRICES[m] || 700;
+    }
+
+    async function confirmRenew() {
+      const id = document.getElementById('renewId').value;
+      const months = parseInt(document.getElementById('renewMonths').value, 10);
+      const amount = parseFloat(document.getElementById('renewAmount').value) || 0;
+      const idx = members.findIndex(m => m.id === id);
+      if (idx === -1) return;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const [y, m, d] = members[idx].expiryDate.split('-').map(Number);
+      const currentExp = new Date(y, m - 1, d);
+      
+      const baseDate = currentExp < today ? today : currentExp;
+      baseDate.setDate(baseDate.getDate() + months * 30);
+
+      const ey = baseDate.getFullYear();
+      const em = String(baseDate.getMonth() + 1).padStart(2, '0');
+      const ed = String(baseDate.getDate()).padStart(2, '0');
+
+      const updates = {
+        expiryDate: `${ey}-${em}-${ed}`,
+        planMonths: months,
+        fee: amount,
+        totalPaid: (members[idx].totalPaid || 0) + amount
+      };
+
+      if (isCloudActive && db) {
+        await db.collection('gyms').doc(GYM_TENANT_ID).collection('members').doc(id).update(updates);
+      } else {
+        members[idx] = { ...members[idx], ...updates };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+        refreshAll();
+      }
+
+      document.getElementById('renewModal').classList.add('hidden');
+    }
+
+    // ==================== 1-CLICK WHATSAPP REMINDER ====================
+    function getWhatsAppLink(m, daysLeft) {
+      const upiLine = settings.upiId ? `%0A💳 *UPI ID:* ${settings.upiId}` : '';
+      let statusLine = '';
+      if (daysLeft < 0) {
+        statusLine = `Your gym membership expired *${Math.abs(daysLeft)} day(s) ago (${formatDate(m.expiryDate)})*.`;
+      } else if (daysLeft === 0) {
+        statusLine = `Your gym membership expires *today (${formatDate(m.expiryDate)})*.`;
+      } else {
+        statusLine = `Your gym membership will expire in *${daysLeft} day(s) (${formatDate(m.expiryDate)})*.`;
+      }
+
+      const text = `Hello *${m.name}* (ID: #${m.bioId})! 💪%0A%0AReminder from *${settings.gymName}*: ${statusLine}%0A%0A📋 *Renewal Plans:*%0A• 1 Month: ₹700%0A• 2 Months: ₹1,200%0A• 3 Months: ₹1,800${upiLine}%0A%0APlease renew your membership to continue your workouts without interruption. Thank you! 🔥`;
+      return `https://wa.me/91${m.phone}?text=${text}`;
+    }
+
+    // ==================== RENDER UI ====================
+    function refreshAll() {
+      let active = 0, expiring = 0, expired = 0, revenue = 0;
+      const reminderQueue = [];
+
+      members.forEach(m => {
+        const days = getDaysLeft(m.expiryDate);
+        const st = getMemberStatus(days);
+        revenue += (m.totalPaid || m.fee || 0);
+        if (st === 'active') active++;
+        if (st === 'expiring') { expiring++; reminderQueue.push({ ...m, days, st }); }
+        if (st === 'expired') { expired++; reminderQueue.push({ ...m, days, st }); }
+      });
+
+      reminderQueue.sort((a, b) => a.days - b.days);
+
+      document.getElementById('kpiActive').innerText = active;
+      document.getElementById('kpiTotal').innerText = `Total: ${members.length}`;
+      document.getElementById('kpiRevenue').innerText = `₹${revenue.toLocaleString('en-IN')}`;
+      document.getElementById('kpiExpiring').innerText = expiring;
+      document.getElementById('kpiExpired').innerText = expired;
+
+      const badge = document.getElementById('navBadge');
+      if (reminderQueue.length > 0) {
+        badge.innerText = reminderQueue.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      renderReminderCards('urgentReminderList', reminderQueue.slice(0, 4));
+      renderReminderCards('fullReminderList', reminderQueue);
+      renderMembers();
+    }
+
+    function renderReminderCards(containerId, list) {
+      const box = document.getElementById(containerId);
+      if (!list.length) {
+        box.innerHTML = `<div class="glass rounded-2xl p-6 text-center text-xs font-medium text-slate-500">🎉 All clear! No pending or expiring memberships right now.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(m => {
+        const isExp = m.days < 0;
+        const badgeText = m.days < 0 ? `${Math.abs(m.days)}d Overdue` : (m.days === 0 ? 'Expires Today' : `${m.days}d Left`);
+        const badgeCls = isExp ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200';
+
+        return `
+          <div class="glass rounded-2xl p-3.5 space-y-2.5 border-l-4 ${isExp ? 'border-l-rose-500' : 'border-l-amber-500'}">
+            <div class="flex justify-between items-start">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-200">ID #${m.bioId}</span>
+                  <h4 class="text-sm font-bold text-slate-900">${m.name}</h4>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">📞 ${m.phone} • Expiry: ${formatDate(m.expiryDate)} • Last: ₹${m.fee}</p>
+              </div>
+              <span class="px-2 py-1 rounded-lg border text-[10px] font-bold ${badgeCls}">${badgeText}</span>
+            </div>
+            <div class="flex gap-2">
+              <a href="${getWhatsAppLink(m, m.days)}" target="_blank"
+                class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center shadow-sm transition">
+                📲 WhatsApp Remind
+              </a>
+              <button type="button" onclick="openRenewModal('${m.id}')"
+                class="px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold hover:bg-blue-100 transition">
+                🔄 Renew
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setMemberFilter(f) {
+      currentFilter = f;
+      ['all', 'active', 'expiring', 'expired'].forEach(k => {
+        const btn = document.getElementById('f' + k.charAt(0).toUpperCase() + k.slice(1));
+        btn.className = k === f
+          ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white'
+          : 'px-3.5 py-1.5 rounded-xl text-xs font-semibold glass text-slate-600';
+      });
+      renderMembers();
+    }
+
+    function renderMembers() {
+      const q = document.getElementById('memberSearch').value.toLowerCase().trim();
+      const filtered = members.filter(m => {
+        const days = getDaysLeft(m.expiryDate);
+        const st = getMemberStatus(days);
+        const matchesFilter = currentFilter === 'all' || st === currentFilter;
+        const matchesQuery = m.name.toLowerCase().includes(q) || m.phone.includes(q) || m.bioId.toLowerCase().includes(q);
+        return matchesFilter && matchesQuery;
+      });
+
+      const list = document.getElementById('allMembersList');
+      if (!filtered.length) {
+        list.innerHTML = `<div class="glass rounded-2xl p-8 text-center text-xs font-medium text-slate-500">No members found. Tap "+ Add Member" to register a member.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.slice().reverse().map(m => {
+        const days = getDaysLeft(m.expiryDate);
+        const st = getMemberStatus(days);
+        const stColors = {
+          active: 'text-emerald-700 bg-emerald-50 border border-emerald-200',
+          expiring: 'text-amber-700 bg-amber-50 border border-amber-200',
+          expired: 'text-rose-700 bg-rose-50 border border-rose-200'
+        };
+        const stLabel = days < 0 ? 'Expired' : (days <= 3 ? `${days}d Left` : 'Active');
+
+        return `
+          <div class="glass rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex justify-between items-start">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-slate-100 text-blue-700 text-[10px] font-bold border border-slate-200">Bio #${m.bioId}</span>
+                  <h4 class="text-sm font-bold text-slate-900">${m.name}</h4>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">📞 ${m.phone} • Plan: ${m.planMonths} Month (₹${m.fee})</p>
+                <p class="text-[11px] text-slate-500">📅 Valid till: <span class="text-slate-800 font-bold">${formatDate(m.expiryDate)}</span></p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${stColors[st]}">${stLabel}</span>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-200/70">
+              <a href="${getWhatsAppLink(m, days)}" target="_blank" class="flex-1 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold text-center">
+                WhatsApp
+              </a>
+              <button type="button" onclick="openRenewModal('${m.id}')" class="flex-1 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-bold">
+                Renew
+              </button>
+              <button type="button" onclick="openEditModal('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-[11px] text-slate-700">✏️</button>
+              <button type="button" onclick="deleteMember('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-[11px] text-rose-600">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== SETTINGS & BACKUP ====================
+    async function saveSettings() {
+      const gName = document.getElementById('setGymName').value.trim();
+      const upi = document.getElementById('setUpiId').value.trim();
+      const pin = document.getElementById('setNewPin').value.trim();
+
+      if (pin.length !== 4 || isNaN(pin)) {
+        alert('Admin PIN must be exactly 4 digits.');
+        return;
+      }
+
+      settings = {
+        gymName: gName || 'RK Fitness Gym',
+        upiId: upi,
+        pin: pin
+      };
+
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      if (isCloudActive && db) {
+        await db.collection('gyms').doc(GYM_TENANT_ID).set({ settings }, { merge: true });
+      }
+
+      applySettingsUI();
+      alert('Settings saved successfully!');
+    }
+
+    function exportCSV() {
+      if (!members.length) return alert('No member data available to export.');
+      const headers = ['Biometric_ID', 'Name', 'Phone', 'Plan_Months', 'Fee', 'Start_Date', 'Expiry_Date', 'Payment_Mode'];
+      const rows = members.map(m => [m.bioId, `"${m.name}"`, m.phone, m.planMonths, m.fee, m.startDate, m.expiryDate, m.payMode]);
+      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      downloadFile(csv, 'rk_fitness_gym_members.csv', 'text/csv');
+    }
+
+    function exportJSON() {
+      const payload = JSON.stringify({ settings, members }, null, 2);
+      downloadFile(payload, 'rk_fitness_gym_backup.json', 'application/json');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.members)) {
+            if (isCloudActive && db) {
+              const batch = db.batch();
+              const colRef = db.collection('gyms').doc(GYM_TENANT_ID).collection('members');
+              parsed.members.forEach(m => {
+                const docId = m.id || ('MEM_' + Date.now() + Math.random().toString(36).slice(2, 6));
+                const { id, ...rest } = m;
+                batch.set(colRef.doc(docId), rest, { merge: true });
+              });
+              await batch.commit();
+            } else {
+              members = parsed.members;
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+              refreshAll();
+            }
+            alert('Backup restored and synced to Firebase Cloud!');
+          } else {
+            alert('Invalid backup file format.');
+          }
+        } catch {
+          alert('Error reading backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
