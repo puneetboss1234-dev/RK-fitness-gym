@@ -240,6 +240,78 @@
   <div class="bg-orb bg-orb-1"></div>
   <div class="bg-orb bg-orb-2"></div>
 
+  <!-- ==================== SAAS SUBSCRIPTION LOCK OVERLAY (HIGHEST PRIORITY) ==================== -->
+  <div id="saasLockOverlay" class="hidden fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-2xl flex flex-col items-center justify-center p-6">
+    <div class="modal-spring bg-white/95 rounded-[32px] p-7 max-w-sm w-full text-center space-y-5 border border-rose-200 shadow-2xl">
+      <div class="w-16 h-16 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-3xl shadow-inner">
+        ⏳
+      </div>
+      <div class="space-y-1.5">
+        <span class="px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-[10px] font-extrabold uppercase tracking-wider border border-rose-200">
+          Subscription Expired
+        </span>
+        <h2 class="text-xl font-extrabold text-slate-900 pt-1">Software License Inactive</h2>
+        <p id="saasLockReason" class="text-xs text-slate-500 leading-relaxed">
+          Your CRM software subscription validity has ended. Please contact your software provider to renew access.
+        </p>
+      </div>
+
+      <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-xs space-y-1">
+        <p class="text-slate-500">Gym Account: <span id="saasLockGymName" class="font-bold text-slate-800">RK Fitness Gym</span></p>
+        <p class="text-slate-500">Valid Till: <span id="saasLockDateDisplay" class="font-extrabold text-rose-600">--/--/----</span></p>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100">
+        <button type="button" onclick="openDeveloperLicenseManager()" class="text-[11px] font-bold text-blue-600 hover:underline">
+          🔑 Developer License Control
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DEVELOPER SAAS LICENSE MODAL (MASTER PIN 9999) ==================== -->
+  <div id="devLicenseModal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="modal-spring bg-white rounded-3xl p-5 max-w-xs w-full space-y-4 border border-slate-200 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-slate-900">🔑 SaaS License Manager</h3>
+        <button type="button" onclick="document.getElementById('devLicenseModal').classList.add('hidden')" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-xs font-bold">✕</button>
+      </div>
+
+      <div class="bg-blue-50 rounded-2xl p-3 border border-blue-100 text-xs space-y-1">
+        <p class="text-slate-600">Current Status: <span id="devLicStatusBadge" class="font-extrabold text-emerald-700">ACTIVE</span></p>
+        <p class="text-slate-600">Valid Till: <span id="devLicCurrentDate" class="font-extrabold text-blue-700">--/--/----</span></p>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-[11px] font-bold text-slate-600">Quick Extend Validity</label>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" onclick="quickExtendLicense(30)" class="py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold active:scale-95 transition">+30 Days</button>
+          <button type="button" onclick="quickExtendLicense(90)" class="py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold active:scale-95 transition">+90 Days</button>
+          <button type="button" onclick="quickExtendLicense(365)" class="py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold active:scale-95 transition">+1 Year</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="text-[11px] font-bold text-slate-600">Or Set Exact Expiry Date</label>
+        <input type="date" id="devLicNewDate" class="w-full mt-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold" />
+      </div>
+
+      <div>
+        <label class="text-[11px] font-bold text-slate-600">Lock Message (Optional)</label>
+        <input type="text" id="devLicNote" placeholder="e.g. Annual renewal due" class="w-full mt-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="saveDeveloperLicense(true)" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold active:scale-95 transition">
+          🔒 Lock Now
+        </button>
+        <button type="button" onclick="saveDeveloperLicense(false)" class="py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-md active:scale-95 transition">
+          ✅ Save & Unlock
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== PREMIUM GLASS SIGN-IN OVERLAY (ONCE A DAY) ==================== -->
   <div id="pinOverlay" class="fixed inset-0 z-50 signin-bg flex flex-col items-center justify-center p-6 transition-opacity duration-300">
     <div class="signin-card rounded-[32px] p-7 max-w-sm w-full text-center space-y-6">
@@ -455,6 +527,17 @@
           🔒 Lock App Now
         </button>
       </div>
+    </section>
+
+    <!-- SaaS Subscription Status Bar -->
+    <section class="glass animate-card rounded-2xl p-3.5 flex items-center justify-between border-blue-200/70" style="animation-delay: 0.22s;">
+      <div>
+        <p class="text-[11px] font-bold text-slate-700">🔑 Software Subscription</p>
+        <p class="text-[10px] text-slate-500">Valid Till: <span id="settingsLicValidTill" class="font-bold text-emerald-700">Active</span></p>
+      </div>
+      <button type="button" onclick="openDeveloperLicenseManager()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold active:scale-95 transition">
+        Manage
+      </button>
     </section>
   </main>
 
@@ -678,12 +761,13 @@
     };
 
     const GYM_TENANT_ID = "rk_fitness_gym_main";
-    // Developer / Master Recovery PIN (Only you know this to restore soft-deleted records)
+    // Developer / Master PIN (Only you know this to recover deleted data & manage SaaS subscription lock)
     const DEVELOPER_MASTER_PIN = "9999";
 
     // ==================== STATE & INITIALIZATION ====================
     const STORAGE_KEY = 'rk_fitness_gym_members_v1';
     const SETTINGS_KEY = 'rk_fitness_gym_settings_v1';
+    const SAAS_LICENSE_KEY = 'rk_fitness_gym_saas_license_v1';
     const DAILY_AUTH_KEY = 'rk_fitness_gym_unlocked_date_v1';
     const PLAN_PRICES = { 1: 700, 2: 1200, 3: 1800 };
     const TAB_ORDER = ['dashboard', 'members', 'reminders', 'settings'];
@@ -697,12 +781,20 @@
       pin: '1234'
     };
 
+    // Remote SaaS Subscription License State (Default: 1 year from today if not yet set in cloud)
+    let saasLicense = JSON.parse(localStorage.getItem(SAAS_LICENSE_KEY)) || {
+      validTill: '2027-12-31',
+      locked: false,
+      note: 'Your CRM software subscription validity has ended. Please contact your software provider to renew access.'
+    };
+
     let allCloudRecords = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
     let members = allCloudRecords.filter(m => !m.deleted);
     let currentFilter = 'all';
 
     document.addEventListener('DOMContentLoaded', () => {
       applySettingsUI();
+      evaluateSaasSubscription();
       checkDailySession();
       initGlassSlider();
       initDatabase();
@@ -754,10 +846,24 @@
       const gymRef = db.collection('gyms').doc(GYM_TENANT_ID);
 
       gymRef.onSnapshot(doc => {
-        if (doc.exists && doc.data().settings) {
-          settings = { ...settings, ...doc.data().settings };
-          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-          applySettingsUI();
+        if (doc.exists) {
+          const data = doc.data();
+          if (data.settings) {
+            settings = { ...settings, ...data.settings };
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            applySettingsUI();
+          }
+          // Remote SaaS License listener
+          if (data.saas_license) {
+            saasLicense = { ...saasLicense, ...data.saas_license };
+            localStorage.setItem(SAAS_LICENSE_KEY, JSON.stringify(saasLicense));
+            evaluateSaasSubscription();
+          } else {
+            // Initialize saas_license node in Firestore on first boot so you can edit it remotely anytime
+            gymRef.set({ saas_license: saasLicense }, { merge: true }).catch(() => {});
+          }
+        } else {
+          gymRef.set({ settings, saas_license: saasLicense }, { merge: true }).catch(() => {});
         }
       });
 
@@ -768,14 +874,89 @@
         });
         cloudMembers.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         allCloudRecords = cloudMembers;
-        // Only show non-deleted members to the gym owner UI, while keeping deleted records safe in Firestore
         members = allCloudRecords.filter(m => !m.deleted);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(allCloudRecords));
         refreshAll();
       });
     }
 
-    // Write an immutable backup snapshot to master_vault_logs so nothing is ever lost
+    // ==================== SAAS SUBSCRIPTION LOCK & DEVELOPER CONTROL ====================
+    function evaluateSaasSubscription() {
+      const overlay = document.getElementById('saasLockOverlay');
+      const daysLeft = getDaysLeft(saasLicense.validTill);
+      const isExpired = saasLicense.locked === true || daysLeft < 0;
+
+      // Update Settings status bar
+      const statusLabel = document.getElementById('settingsLicValidTill');
+      if (statusLabel) {
+        statusLabel.innerText = `${formatDate(saasLicense.validTill)} (${isExpired ? 'Expired' : daysLeft + 'd left'})`;
+        statusLabel.className = isExpired ? 'font-bold text-rose-600' : 'font-bold text-emerald-700';
+      }
+
+      if (isExpired) {
+        document.getElementById('saasLockGymName').innerText = settings.gymName;
+        document.getElementById('saasLockDateDisplay').innerText = formatDate(saasLicense.validTill);
+        document.getElementById('saasLockReason').innerText = saasLicense.note || 'Your CRM software subscription validity has ended. Please contact your software provider to renew access.';
+        overlay.classList.remove('hidden');
+      } else {
+        overlay.classList.add('hidden');
+      }
+    }
+
+    function openDeveloperLicenseManager() {
+      const code = prompt('Enter Developer Master PIN to manage SaaS Subscription:');
+      if (code !== DEVELOPER_MASTER_PIN) {
+        if (code !== null) alert('Invalid Master PIN.');
+        return;
+      }
+
+      const daysLeft = getDaysLeft(saasLicense.validTill);
+      const isExpired = saasLicense.locked === true || daysLeft < 0;
+      const badge = document.getElementById('devLicStatusBadge');
+      badge.innerText = isExpired ? 'LOCKED / EXPIRED' : `ACTIVE (${daysLeft}d left)`;
+      badge.className = isExpired ? 'font-extrabold text-rose-600' : 'font-extrabold text-emerald-700';
+
+      document.getElementById('devLicCurrentDate').innerText = formatDate(saasLicense.validTill);
+      document.getElementById('devLicNewDate').value = saasLicense.validTill || getTodayISO();
+      document.getElementById('devLicNote').value = saasLicense.note || '';
+      document.getElementById('devLicenseModal').classList.remove('hidden');
+    }
+
+    function quickExtendLicense(daysToAdd) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const [y, m, d] = (saasLicense.validTill || getTodayISO()).split('-').map(Number);
+      const currentValid = new Date(y, m - 1, d);
+      const base = currentValid < today ? today : currentValid;
+      base.setDate(base.getDate() + daysToAdd);
+
+      const ey = base.getFullYear();
+      const em = String(base.getMonth() + 1).padStart(2, '0');
+      const ed = String(base.getDate()).padStart(2, '0');
+      document.getElementById('devLicNewDate').value = `${ey}-${em}-${ed}`;
+    }
+
+    async function saveDeveloperLicense(forceLock) {
+      const newDate = document.getElementById('devLicNewDate').value || getTodayISO();
+      const noteText = document.getElementById('devLicNote').value.trim() || 'Your CRM software subscription validity has ended. Please contact your software provider to renew access.';
+
+      saasLicense = {
+        validTill: newDate,
+        locked: Boolean(forceLock),
+        note: noteText,
+        updatedAt: new Date().toISOString()
+      };
+
+      localStorage.setItem(SAAS_LICENSE_KEY, JSON.stringify(saasLicense));
+      if (isCloudActive && db) {
+        await db.collection('gyms').doc(GYM_TENANT_ID).set({ saas_license: saasLicense }, { merge: true });
+      }
+
+      document.getElementById('devLicenseModal').classList.add('hidden');
+      evaluateSaasSubscription();
+      alert(forceLock ? '🔒 Software locked immediately!' : `✅ Software unlocked & valid till ${formatDate(newDate)}!`);
+    }
+
     function logToMasterVault(action, memberId, payload) {
       if (!isCloudActive || !db) return;
       const logId = `${Date.now()}_${memberId}_${action}`;
@@ -1078,7 +1259,6 @@
       closeMemberModal();
     }
 
-    // Soft-Delete: Removes from gym owner's UI, but keeps 100% safe inside your Firebase Cloud & Master Vault
     async function deleteMember(id) {
       if (!confirm('Are you sure you want to remove this member from the list?')) return;
       const target = allCloudRecords.find(m => m.id === id);
@@ -1103,7 +1283,6 @@
       }
     }
 
-    // Recover soft-deleted records using Developer Master PIN (9999)
     async function recoverDeletedRecords() {
       const deletedItems = allCloudRecords.filter(m => m.deleted);
       if (!deletedItems.length) {
@@ -1164,7 +1343,7 @@
         document.getElementById('passDaysInfo').innerText = `⏳ ${days === 0 ? 'Expires today' : days + ' day(s) left'}`;
       } else {
         pill.innerText = 'ACTIVE';
-        pill.className = 'px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase bg-emerald-500/25 text-emerald-300 border border-emerald-500/40';
+        pill.className = 'px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase bg-emerald-500/25 text-emerald-300 border border-emerald-500/30';
         document.getElementById('passDaysInfo').innerText = `✅ ${days} day(s) remaining`;
       }
 
